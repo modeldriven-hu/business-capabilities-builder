@@ -94,8 +94,8 @@ def render_capability_tree(capability: BusinessCapability, output_filename: str)
     
     # Set graph attributes
     dot.attr('graph', rankdir='TB')
-    dot.attr('node', shape='box', style='rounded,filled', 
-             fontname='Helvetica', margin='0.25,0.15')
+    dot.attr('node', shape='box', style='filled', 
+             fontname='Helvetica')
     
     # Helper function to create a safe node ID from name
     def get_node_id(name: str) -> str:
@@ -125,11 +125,16 @@ def render_capability_tree(capability: BusinessCapability, output_filename: str)
         # Create label with name and description
         # HTML escape the name to handle special characters
         escaped_name = cap.name.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;').replace("'", '&#39;')
+        escaped_description = cap.description.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;').replace("'", '&#39;')
         label = f'''<
-            <B>{escaped_name}</B><BR/>
-            <FONT POINT-SIZE="10">
-            {cap.description}
-            </FONT>
+            <table border="0" cellborder="0" cellspacing="0">
+            <tr>
+             <td><b>{escaped_name}</b></td>
+            </tr>
+            <tr>
+            <td><FONT POINT-SIZE="10">{escaped_description}</FONT></td>
+            </tr>
+            </table>
         >'''
         
         # Add node with styling
@@ -146,7 +151,7 @@ def render_capability_tree(capability: BusinessCapability, output_filename: str)
     add_nodes_and_edges(capability)
     
     # Render to file
-    dot.render(output_filename, cleanup=True)
+    dot.render(output_filename, cleanup=False)
     print(f"Rendered capability tree to {output_filename}.png")
 
 def main():
