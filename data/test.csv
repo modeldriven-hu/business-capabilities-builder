@@ -1,0 +1,11 @@
+Name,Description,Parent
+Procurement & Supplier Management,Processes related to acquiring goods and services from external suppliers.,
+Procurement,Description for Procurement,Procurement & Supplier Management
+Supplier & Contract Management,Description for Supplier & Contract Management,Procurement & Supplier Management
+Direct Procurement,Description for Direct Procurement,Procurement
+Indirect Procurement,Description for Indirect Procurement,Procurement
+Contract Management,Description for Contract Management,Supplier & Contract Management
+License & Subscription Management,Description for License & Subscription Management,Supplier & Contract Management
+Supplier Sourcing,Description for Supplier Sourcing,Supplier & Contract Management
+Supplier Management,Description for Supplier Management,Supplier & Contract Management
+Tender & Negotiation Management,Description for Tender & Negotiation Management,Supplier & Contract Management
