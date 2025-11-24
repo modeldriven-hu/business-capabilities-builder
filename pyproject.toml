@@ -12,7 +12,6 @@ dependencies = [
     "graphviz (>=0.21,<0.22)",
 ]
 
-
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"

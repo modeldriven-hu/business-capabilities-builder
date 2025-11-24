@@ -35,7 +35,7 @@ def read_business_capabilities(csv_path: str) -> list[BusinessCapability]:
     Returns:
         List of top-level BusinessCapability objects with their children hierarchically organized
     """
-    df = pd.read_csv(csv_path)
+    df = pd.read_csv(csv_path, sep=';')
     
     # First pass: create all capabilities without children references
     capabilities_dict = {}
@@ -125,7 +125,12 @@ def render_capability_tree(capability: BusinessCapability, output_filename: str)
         # Create label with name and description
         # HTML escape the name to handle special characters
         escaped_name = cap.name.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;').replace("'", '&#39;')
-        escaped_description = cap.description.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;').replace("'", '&#39;')
+
+        escaped_description = ""
+
+        if (cap.description and pd.notna(cap.description)):
+            escaped_description = cap.description.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;').replace("'", '&#39;')
+        
         label = f'''<
             <table border="0" cellborder="0" cellspacing="0">
             <tr>
@@ -151,14 +156,17 @@ def render_capability_tree(capability: BusinessCapability, output_filename: str)
     add_nodes_and_edges(capability)
     
     # Render to file
-    dot.render(output_filename, cleanup=False)
-    print(f"Rendered capability tree to {output_filename}.png")
+    try:
+        dot.render(output_filename, cleanup=False)
+        print(f"Rendered capability tree to {output_filename}.png")
+    except Exception as e:
+        print(f"Error rendering graph: {e}")
 
 def main():
     print("Welcome to the Business Capabilities Builder!")
     
     # Read and parse business capabilities
-    capabilities = read_business_capabilities('data/test.csv')    
+    capabilities = read_business_capabilities('data/private_converted.csv')    
     display_capabilities(capabilities)
     
     # Render each top-level capability tree to an image
