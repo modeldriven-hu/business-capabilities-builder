@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from typing import Optional
 import graphviz
 import re
+import subprocess
+import os
+import urllib.request
+from pathlib import Path
 
 
 @dataclass
@@ -162,19 +166,163 @@ def render_capability_tree(capability: BusinessCapability, output_filename: str)
     except Exception as e:
         print(f"Error rendering graph: {e}")
 
+def ensure_plantuml_jar():
+    """
+    Ensure PlantUML JAR file is available. Download if not present.
+    
+    Returns:
+        str: Path to the PlantUML JAR file
+    """
+    jar_path = Path("plantuml.jar")
+    
+    if not jar_path.exists():
+        print("PlantUML JAR not found. Downloading...")
+        try:
+            # Download PlantUML JAR from official GitHub releases
+            url = "https://github.com/plantuml/plantuml/releases/download/v1.2024.8/plantuml-1.2024.8.jar"
+            urllib.request.urlretrieve(url, jar_path)
+            print(f"Downloaded PlantUML JAR to {jar_path}")
+        except Exception as e:
+            print(f"Error downloading PlantUML JAR: {e}")
+            return None
+    
+    return str(jar_path)
+
+def generate_image_from_puml(puml_file: str, output_format: str = "png"):
+    """
+    Generate an image file from a PlantUML file using Java.
+    
+    Args:
+        puml_file: Path to the .puml file
+        output_format: Output format (png, svg, etc.)
+    """
+    jar_path = ensure_plantuml_jar()
+    if not jar_path:
+        print("Could not obtain PlantUML JAR file")
+        return False
+    
+    try:
+        # Run PlantUML to generate the image
+        cmd = ["java", "-jar", jar_path, f"-t{output_format}", puml_file]
+        result = subprocess.run(cmd, capture_output=True, text=True, cwd=os.getcwd())
+        
+        if result.returncode == 0:
+            # Get the expected output filename
+            puml_path = Path(puml_file)
+            output_file = puml_path.with_suffix(f'.{output_format}')
+            print(f"Generated {output_format.upper()} image: {output_file}")
+            return True
+        else:
+            print(f"Error generating image from {puml_file}:")
+            print(result.stderr)
+            return False
+    except Exception as e:
+        print(f"Error running PlantUML: {e}")
+        return False
+
+def render_capability_wbs(capability: BusinessCapability, output_filename: str):
+    """
+    Render a business capability tree as a PlantUML WBS (Work Breakdown Structure) diagram.
+    Uses Creole syntax to display both name and description.
+    Also generates PNG and SVG images from the PlantUML file.
+    
+    Args:
+        capability: The root business capability to render
+        output_filename: The name of the output file (without extension)
+    """
+    
+    def escape_creole(text: str) -> str:
+        """Escape special characters for Creole markup."""
+        if not text or pd.isna(text):
+            return ""
+        # Escape characters that have special meaning in Creole
+        return str(text).replace('**', '\\*\\*').replace('//', '\\/\\/').replace('__', '\\_\\_')
+    
+    def generate_wbs_node(cap: BusinessCapability, depth: int = 0) -> str:
+        """Recursively generate WBS nodes with proper indentation."""
+        indent = "*" * (depth + 1)
+        
+        # Create the node label with name and description using Creole
+        escaped_name = escape_creole(cap.name)
+        
+        if cap.description and pd.notna(cap.description):
+            escaped_description = escape_creole(cap.description)
+            # Use Creole syntax: ** for bold name, // for italic description
+            node_label = f"**{escaped_name}**\\n//{escaped_description}//"
+        else:
+            node_label = f"**{escaped_name}**"
+        
+        # Start with the current node
+        result = f"{indent} {node_label}\n"
+        
+        # Add children recursively
+        for child in cap.children:
+            result += generate_wbs_node(child, depth + 1)
+        
+        return result
+    
+    # Generate the PlantUML WBS content
+    plantuml_content = "@startwbs\n"
+    plantuml_content += "!theme plain\n\n"
+    plantuml_content += "<style>\n"
+    plantuml_content += "node {\n"
+    plantuml_content += "    Padding 12\n"
+    plantuml_content += "    Margin 15\n"
+    plantuml_content += "    BackgroundColor #e3f2fd\n"
+    plantuml_content += "    MaximumWidth 200\n"
+    plantuml_content += "    MinimumWidth 250\n"
+    plantuml_content += "    Shadowing 3.0\n"
+    plantuml_content += "}\n\n"
+    plantuml_content += "rootNode {\n"
+    plantuml_content += "    BackgroundColor #164b73\n"
+    plantuml_content += "    FontColor white\n"
+    plantuml_content += "    LineThickness 1.0\n"
+    plantuml_content += "    Shadowing 3.0\n"
+    plantuml_content += "    MaximumWidth 400\n"
+    plantuml_content += "}\n"
+    plantuml_content += "</style>\n\n"
+    
+    # Add the capability hierarchy
+    plantuml_content += generate_wbs_node(capability)
+    
+    plantuml_content += "@endwbs\n"
+    
+    # Write to file
+    puml_filename = f"{output_filename}.puml"
+    try:
+        with open(puml_filename, "w", encoding="utf-8") as f:
+            f.write(plantuml_content)
+        print(f"Generated PlantUML WBS to {puml_filename}")
+        
+        # Generate PNG and SVG images from the PlantUML file
+        print(f"Generating images for {puml_filename}...")
+        generate_image_from_puml(puml_filename, "png")
+        
+        #generate_image_from_puml(puml_filename, "svg")
+        
+    except Exception as e:
+        print(f"Error generating PlantUML WBS: {e}")
+
 def main():
     print("Welcome to the Business Capabilities Builder!")
     
     # Read and parse business capabilities
     capabilities = read_business_capabilities('data/private_converted.csv')    
-    display_capabilities(capabilities)
+    #display_capabilities(capabilities)
     
     # Render each top-level capability tree to an image
-    print("\nRendering capability trees...")
+    #print("\nRendering capability trees...")
+    #for capability in capabilities:
+        # Create filename from capability name
+    #    filename = re.sub(r'[^a-zA-Z0-9]', '_', capability.name).lower()
+    #    render_capability_tree(capability, f'output/{filename}')
+    
+    # Render each top-level capability as PlantUML WBS
+    print("\nGenerating PlantUML WBS diagrams...")
     for capability in capabilities:
         # Create filename from capability name
         filename = re.sub(r'[^a-zA-Z0-9]', '_', capability.name).lower()
-        render_capability_tree(capability, f'output/{filename}')
+        render_capability_wbs(capability, f'output/{filename}_wbs')
 
 if __name__ == "__main__":
     main()
